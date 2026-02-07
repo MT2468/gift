@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parabéns Mariana!</title>
+    <style>
+        /* --- 1. CONFIGURAÇÕES GERAIS E FUNDO --- */
+        body {
+            background-color: #ffe6f2; /* Rosa bem clarinho */
+            background-image: radial-gradient(#ffcce6 10%, transparent 10%);
+            background-size: 30px 30px; /* Bolinhas no fundo */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden; /* Evita barras de rolagem indesejadas */
+        }
+
+        /* --- 2. DECORAÇÃO (BALÕES E CONFETES) --- */
+        .decoration {
+            position: absolute;
+            font-size: 2rem;
+            animation: float 6s ease-in-out infinite;
+            z-index: 0; /* Fica atrás do cartão */
+            opacity: 0.8;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(10deg); }
+        }
+
+        /* Posicionando alguns elementos decorativos manualmente */
+        .d1 { top: 10%; left: 5%; animation-delay: 0s; font-size: 3rem; } /* Balão */
+        .d2 { top: 20%; right: 10%; animation-delay: 1s; font-size: 2.5rem; } /* Presente */
+        .d3 { bottom: 15%; left: 10%; animation-delay: 2s; font-size: 2.5rem; } /* Confete */
+        .d4 { bottom: 10%; right: 5%; animation-delay: 3s; font-size: 3rem; } /* Balão */
+
+        /* --- 3. ESTRUTURA DO LIVRO/CARTÃO --- */
+        .book-container {
+            position: relative;
+            width: 700px;
+            height: 500px;
+            perspective: 2000px; /* Profundidade 3D */
+            display: none; /* Começa oculto pela segurança */
+            z-index: 10;
+        }
+
+        .book {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 1s;
+        }
+
+        /* Página da Direita (Fica parada no fundo) */
+        .right-page {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 50%;
+            height: 100%;
+            background-color: #fff;
+            border-radius: 0 15px 15px 0;
+            box-shadow: 10px 10px 30px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+            box-sizing: border-box;
+            text-align: center;
+            z-index: 1; /* Atrás da capa quando fechado */
+        }
+
+        /* Página da Esquerda (A que gira) */
+        .left-page {
+            position: absolute;
+            top: 0;
+            left: 0; /* Começa na esquerda, mas cobrindo a direita inicialmente via JS ou CSS? Não, vamos fazer sobreposição */
+            width: 50%;
+            height: 100%;
+            transform-origin: right; /* Gira a partir do meio do livro */
+            transform-style: preserve-3d;
+            transition: transform 1.2s cubic-bezier(0.25, 1, 0.5, 1);
+            z-index: 5;
+            left: 50%; /* Inicialmente, a capa cobre o lado direito (fechado) */
+            margin-left: -50%; /* Puxa de volta para cobrir a direita? Não. Vamos simplificar: */
+        }
+        
+        /* AJUSTE DO LIVRO FECHADO: A capa (left-page) fica em cima da right-page */
+        .left-page {
+            left: 50%; /* Começa no meio */
+            border-radius: 15px 0 0 15px; /* Arredondado na esquerda */
+        }
+
+        /* --- ESTADOS DE ABERTURA --- */
+        /* Estado Fechado (Padrão): A capa cobre o lado direito? 
+           Na verdade, para simular um cartão simples que abre:
+           Vamos posicionar a capa EXATAMENTE em cima do conteúdo direito quando fechado.
+        */
+        .left-page {
+            left: 50%; 
+            transform: rotateY(0deg); /* Fechado */
+        }
+
+        /* Quando adicionamos a classe 'open' */
+        .book-container.open .left-page {
+            transform: rotateY(-180deg); /* Abre para a esquerda */
+        }
+        
+        .book-container.open {
+            /* Opcional: move o livro todo um pouco pra direita pra centralizar na tela */
+            transform: translateX(150px); 
+            transition: transform 1.2s;
+        }
+
+        /* --- FACES DA PÁGINA QUE GIRA (Frente e Verso) --- */
+        .face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 15px 0 0 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* CAPA (Frente do cartão fechado) */
+        .front {
+            background: linear-gradient(135deg, #ff99cc, #ff66b2);
+            color: white;
+            z-index: 2;
+        }
+        
+        .front h1 { font-size: 2.5rem; margin-bottom: 10px; text-shadow: 1px 1px 2px rgba(0,0,0,0.2); }
+        .front h3 { font-size: 1.5rem; font-weight: normal; }
+        .front .click-hint { margin-top: 50px; font-size: 0.9rem; animation: pulse 1.5s infinite; cursor: pointer; background: rgba(255,255,255,0.2); padding: 5px 15px; border-radius: 20px;}
+
+        @keyframes pulse { 0% { opacity: 0.6; } 50% { opacity: 1; } 100% { opacity: 0.6; } }
+
+        /* VERSO DA CAPA (Onde fica o vídeo - lado esquerdo interno) */
+        .back {
+            background-color: #fff; /* Fundo do vídeo */
+            transform: rotateY(180deg); /* Já fica virado */
+            border-right: 2px solid #eee; /* Dobra do livro */
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        video {
+            width: 100%;
+            height: 90%; /* Deixa espaço para margem */
+            object-fit: cover;
+            border-radius: 10px;
+            border: 4px solid #ffccdd; /* Moldura fofa no vídeo */
+            background: #000; /* Fundo preto se carregar devagar */
+        }
+
+        /* --- CONTEÚDO DA MENSAGEM (Lado Direito) --- */
+        .message-content h2 { color: #d63384; font-size: 2rem; margin-top: 0; }
+        .message-content p { color: #555; font-size: 1.1rem; line-height: 1.5; }
+        
+        .cake-container {
+            margin-top: 20px;
+            font-size: 3rem;
+            animation: bounce 2s infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
+            40% {transform: translateY(-10px);}
+            60% {transform: translateY(-5px);}
+        }
+
+        /* --- MOBILE (Ajustes para celular) --- */
+        @media (max-width: 768px) {
+            .book-container { width: 90vw; height: 60vh; }
+            .book-container.open { transform: translateX(0); } /* Não move no mobile */
+            .front h1 { font-size: 1.8rem; }
+            .decoration { display: none; } /* Remove decoração pesada no mobile */
+        }
+
+        /* Tela de erro */
+        #access-denied { font-family: monospace; color: #555; text-align: center; margin-top: 20%; display: none;}
+        
+    </style>
+</head>
+<body>
+
+    <div class="decoration d1">🎈</div>
+    <div class="decoration d2">🎁</div>
+    <div class="decoration d3">🎉</div>
+    <div class="decoration d4">🎈</div>
+
+    <div id="access-denied">
+        <h1>🔒 Acesso Negado</h1>
+        <p>Você precisa do link correto para ver este cartão.</p>
+    </div>
+
+    <div class="book-container" id="bookContainer">
+        
+        <div class="right-page">
+            <div class="message-content">
+                <h2>Feliz Aniversário!</h2>
+                
+                <p>
+                    Hoje o dia é todo seu!<br>
+                    Que alegria poder celebrar mais um ano<br>
+                    da sua vida. Você merece toda a felicidade<br>
+                    do mundo, muitos sorrisos e conquistas.
+                </p>
+                <p>
+                    <strong>Te amo muito! ❤️</strong>
+                </p>
+
+                <div class="cake-container">
+                    🎂
+                </div>
+            </div>
+        </div>
+
+        <div class="left-page" onclick="toggleBook()">
+            
+            <div class="face front">
+                <h1>Para: Mariana</h1>
+                <h3>De: Matheus</h3>
+                <div class="click-hint">Toque para abrir ✨</div>
+            </div>
+
+            <div class="face back">
+                <video id="myVideo" controls playsinline>
+                    <source src="seu-video.mp4" type="video/mp4">
+                    Seu vídeo não carregou. Verifique o nome do arquivo.
+                </video>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // 1. SEGURANÇA (Senha na URL)
+        const urlParams = new URLSearchParams(window.location.search);
+        const secretKey = urlParams.get('chave');
+
+        if (secretKey === 'mariana') {
+            document.getElementById('bookContainer').style.display = 'block';
+        } else {
+            document.getElementById('access-denied').style.display = 'block';
+        }
+
+        // 2. ABRIR E FECHAR O LIVRO
+        function toggleBook() {
+            const book = document.getElementById('bookContainer');
+            const video = document.getElementById('myVideo');
+            
+            book.classList.toggle('open');
+
+            // Tocar vídeo automaticamente ao abrir
+            if (book.classList.contains('open')) {
+                setTimeout(() => {
+                    video.play().catch(e => console.log("Autoplay bloqueado pelo navegador, usuário deve clicar play."));
+                }, 800);
+            } else {
+                video.pause();
+                video.currentTime = 0; // Reinicia o vídeo ao fechar
+            }
+        }
+    </script>
+</body>
+</html>
